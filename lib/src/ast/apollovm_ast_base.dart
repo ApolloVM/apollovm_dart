@@ -46,7 +46,13 @@ abstract mixin class ASTNode {
 
   /// Compute [descendantChildren] in DFS order.
   List<ASTNode> _computeDescendantChildren() {
-    final processed = <ASTNode>{};
+    // Nodes are tracked by identity, not `==`: an `ASTValue` compares by
+    // value, evaluated in the static `VMContext.getCurrent()`. While another
+    // VM is running, that context is set, so loading a source would evaluate
+    // a `$name` interpolation against an unrelated context (and fail with
+    // "Can't find variable"); without a context, two equal literals in
+    // different places would also collapse into one node.
+    final processed = LinkedHashSet<ASTNode>.identity();
     final queue = ListQueue<ASTNode>()..add(this);
 
     while (queue.isNotEmpty) {

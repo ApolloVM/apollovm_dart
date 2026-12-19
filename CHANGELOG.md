@@ -1,3 +1,17 @@
+## 2.36.3
+
+- **Fix: a class reading its fields in string interpolations failed to load
+  while another VM was running** (regression in 2.36.1). Since 2.36.1, `$name`
+  is resolved through the scope chain at load time, which walks the method's
+  descendant nodes. That walk deduplicated nodes by `==`, and `ASTValue.==`
+  evaluates values in the static `VMContext.getCurrent()`, which is set while
+  a VM runs. Loading such a class concurrently with a running VM (a host
+  loading several scripts with `Future.wait`) then failed with
+  `[SyntaxError] Can't parse code: Bad state: Can't find variable: 'name'`.
+  `ASTNode.descendantChildren` now tracks nodes by identity, which also fixes
+  the same failure for plain field reads (present before 2.36.1) and keeps two
+  equal literals in one subtree as two nodes.
+
 ## 2.36.2
 
 - **A failed constructor call now says why.** `User("foo@mail.com")` against
